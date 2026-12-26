@@ -80,6 +80,7 @@ export function truthLevel(form, f) {
     case 'yesno': return !!f.yes === t.yes ? 2 : ok.includes(!!f.yes) ? 1 : 0;
     case 'role': return f.role === t.role ? 2 : ok.includes(f.role) ? 1 : 0;
     case 'dream': return [f.good, f.evil].includes(form.role) ? 2 : ok.some(r => r === f.good || r === f.evil) ? 1 : 0;
+    case 'text': return form.simulated ? 0 : 2;
     default: return 2;
   }
 }

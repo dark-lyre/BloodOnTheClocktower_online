@@ -292,9 +292,9 @@ function tells(s, step) {
   if (e?.swap && e.to?.[0]) { add(e.seat, 'become', named(e.swap.role), bigRoles([e.swap.role])); add(e.to[0], 'become', named(e.swap.gave), bigRoles([e.swap.gave])); }
   else if (step.roleId === 'godfather' && f) { const r = f.filter(t => t.r).map(t => t.r); add(step.seatId, r.length ? 'outsiders' : 'noOutsider', r.map(named), r.length ? bigRoles(r) : bigNum(0)); }
   else if (step.roleId === 'eviltwin' && e?.to?.[0]) {
-    const [a, b] = [e.seat, e.to[0]];
-    add(a, 'twin', [seatBadge(s, b), named(role(b))], bigCore(s, { seats: [b], roles: [role(b)] }));
-    add(b, 'twin', [seatBadge(s, a), named(role(a))], bigCore(s, { seats: [a], roles: [role(a)] }));
+    // 只展示持有者實際收到的角色（哲學家不展示借來的能力）。對手有收到通知才會出現在 step.told。
+    const [a, b] = [e.seat, e.to[0]], other = e.twinRole || role(b);
+    add(a, 'twin', [seatBadge(s, b), named(other)], bigCore(s, { seats: [b], roles: [other] }));
   }
   // 陣營變了（莽夫）：整屏只要一個大大的「邪惡 / 善良」，不印莽夫的牌（同一步裏他的角色可能也換了）
   for (const t of step.told || []) { const k = toldKind(t); add(t.seatId, k, toldObj(s, t), toldCore(s, k === 'align' ? t.f?.filter(x => !x.r) : t.f)); }

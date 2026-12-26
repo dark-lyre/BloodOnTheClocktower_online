@@ -9,12 +9,12 @@ import { formula, seatBadge, mini, icon, tag, named, w, ACTS } from './glyph.js'
 
 const RES = { poison: ['投毒'], protect: ['保護', 'good'], kill: ['殺死', 'bad'], blocked: ['攻擊'], fail: ['失效', 'muted'],
   master: ['認主'], starpass: ['自殺傳位', 'bad'], mayor: ['攻擊'], charge: ['蓄力', 'bad'], noop: ['行動'] };
-const WHY = { protect: '被保護', soldier: '士兵免疫', mayor: '鎮長替死', dead: '已死亡', tealady: '茶藝師保護', fool: '弄臣免死', sailor: '水手免死', safe: '被保護',
+const WHY = { protect: '被保護', soldier: '士兵免疫', mayor: '鎮長替死', dead: '已死亡', tealady: '茶藝師保護', fool: '弄臣免死', sailor: '水手免死', safe: '被保護', lleech: '宿主仍然存活',
   notdemon: '不是惡魔', nottown: '不是鎮民', notgood: '不是善良', inplay: '已在場', absent: '不在場', innkeeperDrunk: '兩人都失去旅店老闆的保護' };
 const BENT = { poison: '中毒', drunk: '醉酒', tipsy: '醉酒', puppet: '提線木偶', vortox: '渦流在場' }; // 信息可以給錯的原因
-const DIED = { demon: '被惡魔殺死', execute: '被處決', slayer: '被獵手射殺', virgin: '提名貞潔者，被處決', starpass: '自殺傳位', manual: '說書人判定死亡' };
+const DIED = { demon: '被惡魔殺死', execute: '被處決', slayer: '被獵手射殺', virgin: '提名貞潔者，被處決', starpass: '自殺傳位', lleech: '宿主死亡，痢蛭隨之死亡', manual: '說書人判定死亡' };
 const VOTE = { block: ['上處決台', 'bad'], tie: ['平票'], fail: ['票數不足', 'muted'] };
-const SRC_VERB = { poisoner: '投毒', monk: '保護', imp: '攻擊', butler: '認主' };
+const SRC_VERB = { poisoner: '投毒', widow: '投毒', monk: '保護', imp: '攻擊', butler: '認主' };
 const SENT = { minioninfo: ['minion', '得知惡魔和其他爪牙'], demoninfo: ['demon', '得知爪牙和三個偽裝'] };
 const FAKE_WHY = new Set(['酒鬼', '瘋子', '提線木偶']); // 左欄已經畫著真實角色，不再寫一遍
 

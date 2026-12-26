@@ -295,6 +295,73 @@ test('新配對認出的哲學家使用真實角色，不暴露其借來的能�
   assert.deepEqual(message.f.filter(t => t.r).map(t => t.r), ['philosopher']);
 });
 
+test('首夜雙子認出哲學家時，私訊、演出和線下展示都不暴露借來的能力', () => {
+  // https://wiki.bloodontheclocktower.com/Philosopher
+  const room = setup(['eviltwin', 'philosopher', 'fanggu', 'witch', 'pithag', 'cerenovus']);
+  room.scriptId = 'snv';
+  const holder = S(room, 'eviltwin'), ph = S(room, 'philosopher');
+  only(room, 'philosopher', 1);
+  pick(room, ph, [], 'savant');
+  assert.equal(ph.role, 'savant');
+  Object.assign(room.settings, { venue: 'offline', devices: 'one' });
+  only(room, 'eviltwin', 1);
+  const message = room.chat.findLast(m => m.to === holder.id && m.src === 'eviltwin');
+  assert.equal(room.g.twin.good, ph.id);
+  assert.deepEqual(message.marks.map(m => m.r), ['philosopher']);
+  assert.deepEqual(message.f.filter(t => t.r).map(t => t.r), ['philosopher']);
+  assert.equal(room.fx.findLast(e => e.aud === holder.id && e.src === 'eviltwin').role, 'philosopher');
+  assert.equal(room.g.step.result.e.twinRole, 'philosopher');
+  assert.deepEqual(room.g.step.told.map(t => t.seatId), [ph.id]);
+});
+
+for (const [devices, kind] of [[null, 'poison'], ['one', 'poison'], ['many', 'drunk']]) {
+  test(`首夜雙子${kind === 'poison' ? '中毒' : '醉酒'}只喚醒本人，恢復能力後才通知對手（${devices || 'online'}）`, () => {
+    // https://wiki.bloodontheclocktower.com/States#Drunkenness_and_Poisoning
+    const room = setup(['eviltwin', 'widow', 'fanggu', 'sailor', 'chambermaid', 'savant', 'mutant']);
+    const holder = S(room, 'eviltwin'), src = kind === 'poison' ? 'widow' : 'sailor';
+    if (devices) Object.assign(room.settings, { venue: 'offline', devices });
+    addEff(room, holder.id, kind, src, FOREVER, S(room, src).id, { live: true });
+    room.g.woke = [];
+    const from = room.chatSeq;
+    only(room, 'eviltwin', 1);
+    const to = room.g.step.result.e.to[0], other = room.seats.find(s => s.id === to);
+    const messages = () => room.chat.filter(m => m.seq > from && m.src === 'eviltwin');
+    assert.deepEqual(messages().map(m => m.to), [holder.id]);
+    assert.equal(room.g.step.result.e.res, 'fail');
+    assert.equal(room.g.step.told, undefined);
+    assert.equal(room.g.twin.good, null);
+    assert.equal(viewFor(room, { pid: other.pid }, from).fx.some(e => e.src === 'eviltwin'), false);
+    assert.ok(room.g.woke.includes(holder.id));
+    assert.ok(!room.g.woke.includes(to));
+    assert.equal(syncTwins(room), null);
+    ok(applyStOp(room, { op: 'ack' }));
+    room.g.woke = [];
+    if (src === 'widow') killSeat(room, S(room, 'widow'), '寡婦死亡，解除中毒');
+    else dropEff(room, e => e.src === src);
+    assert.equal(syncTwins(room).reason, 'repaired');
+    assert.equal(room.g.twin.good, to);
+    assert.deepEqual(messages().map(m => m.to), [holder.id, to]);
+    assert.deepEqual(room.g.woke, [], '補告知的對手不因自己的能力醒，持有者不重複叫醒');
+    if (devices) assert.deepEqual(room.g.notice.map(n => n.seatId), [to]);
+    assert.equal(syncTwins(room), null);
+    assert.equal(messages().length, 2);
+  });
+}
+
+test('雙子首夜醉酒時看到的對手已改陣營，恢復時會另找一人', () => {
+  const room = setup(['eviltwin', 'sailor', 'fanggu', 'savant', 'chambermaid', 'mutant']);
+  const holder = S(room, 'eviltwin');
+  addEff(room, holder.id, 'drunk', 'sailor', FOREVER);
+  only(room, 'eviltwin', 1);
+  const first = room.seats.find(s => s.id === room.g.step.result.e.to[0]);
+  first.align = 'evil';
+  dropEff(room, e => e.src === 'sailor');
+  assert.equal(syncTwins(room).reason, 'repaired');
+  assertPair(room, holder);
+  assert.notEqual(room.g.twin.good, first.id);
+  assert.deepEqual(room.chat.slice(-2).map(m => m.to), [holder.id, room.g.twin.good]);
+});
+
 test('夜間重配只把持有者的自身能力喚醒計入侍女', () => {
   const { room, holder, other } = twins();
   room.phase = 'night'; room.g.woke = [];

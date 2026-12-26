@@ -585,6 +585,8 @@ function turnPane(ctx) {
   const say = (typeof a?.say === 'function' ? a.say(s.prompt) : a?.say) || [(!s.veiled && s.prompt.prompt) || `選擇 ${s.prompt.count} 名玩家`];
   // wake：系統不認識的角色、不用選人（只得知信息）——只告訴他輪到了，沒有可按的，等說書人把信息發過來
   const wake = !!s.prompt.wake;
+  // 手機選人時信息面板會收起，從選人卡也能反覆查看已收到的同一份魔典。
+  const grim = !s.veiled && s.prompt.grimMsg && s.chat.find(m => m.seq === s.prompt.grimMsg && m.to === s.myId && m.info)?.f;
   const key = 'turn-' + s.prompt.stepId, send = cls => !wake && confirmPick((ids, role) => ctx.act('pick', { ids, role }), cls);
   // 收起時選好了也能直接確認，不用再展開一次
   if (isFolded(key)) return foldStub(ctx, key, rid && !s.veiled && mini(rid), slots(ctx), roleSlot(ctx), send('sm'));
@@ -592,7 +594,8 @@ function turnPane(ctx) {
     // 遮住身份時牌頭也蓋著（旁邊的人能看到這張牌）
     h('div', { class: 'tp-head' }, s.veiled ? h('div', { class: 'token back' }) : [rid && roleToken(rid), rid && ACTS[rid] && h('span', { class: 'tp-ico' }, actIcon(rid))]),
     h('div', { class: 'tp-say' }, sayView(say)),
-    !wake && h('div', { class: 'row tp-picks' }, slots(ctx), roleSlot(ctx)),
+    !wake && h('div', { class: 'row tp-picks' }, slots(ctx), roleSlot(ctx),
+      grim && B([icon('eye'), '查看魔典'], () => showPages(s, [{ say: '魔典', body: bigCore(s, { terms: grim }) }]), 'sm ghost')),
     send('big'), foldButton(ctx, key));
 }
 

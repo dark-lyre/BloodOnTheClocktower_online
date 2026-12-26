@@ -67,6 +67,20 @@ function assertPrivateInfo(room, seat, text) {
   assertPrivateInfo(room, chef, text);
 }
 
+// 寡婦和得知寡婦在場的好人，各自只在私聊和信息面板收到給自己的那一條。
+{
+  const room = setup(['widow', 'fanggu', 'savant', 'mutant', 'chambermaid']);
+  const [widow, , good, victim] = room.seats;
+  await runOnly(room, 'widow');
+  ok(st(room, 'decide', { choice: good.id }));
+  ok(st(room, 'confirm', { fields: {} }));
+  const grim = room.chat.find(m => m.seq === room.g.step.choose.grimMsg);
+  assert.equal(grim.f[0].grim.length, room.seats.length);
+  assertPrivateInfo(room, widow, grim.text);
+  ok(st(room, 'pick', { ids: [victim.id] }));
+  assertPrivateInfo(room, good, '寡婦在場');
+}
+
 // 新反饋照普通私聊提示未讀；遮住身份时不预览正文，打开私聊仍能查阅并清除未读。
 {
   const room = setup(['chef', 'imp', 'poisoner', 'saint', 'soldier']);

@@ -171,6 +171,7 @@ export const formulaSeats = terms => (terms || []).flatMap(t => (t.s ? [t.s] : t
 // 自己視角裏目標座位上的標記、選人時的一句話（單數項是關鍵詞，用語義色加「」）
 // verb：說書人卡上「叫醒他/她指定一人［投毒］」的動作詞；不寫就用 mark（大多數角色落下的標記就是動作本身）
 export const ACTS = {
+  widow: { ico: 'drop', tone: 'poison', mark: '中毒', verb: '投毒', say: ['選擇一名玩家，使其', '中毒'] },
   poisoner: { ico: 'drop', tone: 'poison', mark: '中毒', verb: '投毒', say: ['選擇一名玩家，使其', '中毒'] },
   monk: { ico: 'shield', tone: 'good', mark: '保護', say: ['選擇一名其他玩家，使其今晚', '受保護'] },
   imp: { ico: 'pitchfork', tone: 'evil', mark: '攻擊', say: ['選擇一名玩家，使其', '死亡'] },

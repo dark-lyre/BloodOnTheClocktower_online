@@ -4,6 +4,7 @@ import { applyPlayerAction, applyStOp, joinPlayer, WATCH } from '../lib/ops.js';
 import { viewFor } from '../lib/view.js';
 import { SCRIPTS } from '../public/js/roles.js';
 import { goonHit } from '../lib/night.js';
+import { startNight } from '../lib/engine.js';
 import { tell } from '../lib/util.js';
 
 // 載入前端遮罩時，語系和音效模組會初始化瀏覽器事件。
@@ -245,6 +246,36 @@ for (const venue of ['online', 'offline']) {
   for (const seat of [demon, minion, otherMinion, lunatic, sailor]) {
     assert(!player(room, seat).chat.some(m => m.seq > nextSeq && m.src === 'goon'));
   }
+}
+
+// 方古跳身只讓外來者知道新角色和陣營，不給他爪牙名單，也不移除原本在群裡的人。
+for (const alreadyMember of [false, true]) {
+  const room = createRoom();
+  room.settings.pretend = false;
+  const list = ['fanggu', 'goblin', 'mutant', 'savant', 'ravenkeeper', 'barber', 'fisherman'];
+  assert.equal(typeof st(room, 'upload', { entries: [...list, 'general', 'seamstress', 'noble'] }), 'object');
+  list.forEach((roleId, i) => {
+    ok(joinPlayer(room, 'p' + i, '玩家' + i));
+    ok(st(room, 'setRole', { seatId: room.seats[i].id, roleId }));
+  });
+  const [old, minion, target] = room.seats;
+  start(room);
+  if (alreadyMember) ok(st(room, 'setAlign', { seatId: target.id, align: 'evil' }));
+  const groups = player(room, target).chatGroups;
+  assert.equal(groups.length, alreadyMember ? 1 : 0);
+  const demonRoute = routeFor(player(room, old), '陣營群聊');
+  const minionRoute = routeFor(player(room, minion), '陣營群聊');
+  const messages = ['跳身前', '跳身後'];
+  ok(say(room, old, demonRoute, messages[0]));
+  startNight(room);
+  assert.equal(room.g.step.roleId, 'fanggu');
+  ok(applyPlayerAction(room, old.pid, { act: 'pick', ids: [target.id] }));
+  assert(old.dead && target.role === 'fanggu' && target.align === 'evil');
+  assert.deepEqual(player(room, target).chatGroups, groups, '跳身不新增群聊');
+  ok(say(room, minion, minionRoute, messages[1]));
+  assert.deepEqual(texts(player(room, old), messages), messages);
+  assert.deepEqual(texts(player(JSON.parse(JSON.stringify(room)), target), messages), alreadyMember ? messages : []);
+  if (!alreadyMember) assert.equal(typeof say(room, target, minionRoute, '不能冒用爪牙入口'), 'string');
 }
 
 const single = setup('offline', 'one');
